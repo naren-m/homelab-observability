@@ -1,0 +1,35 @@
+# JSON6902 patch: inject HOMELAB_* env vars into container[0] of any
+# Deployment/StatefulSet that includes this component.
+#
+# Single-container assumption: apps with sidecars must add an override patch
+# in their own kustomization.yaml to also patch container[1], etc.
+#
+# OTEL_SERVICE_NAME is read via downward API from the pod label
+# homelab.observability/service — apps set this via their labels: block.
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: HOMELAB_OTLP_ENDPOINT
+    value: "http://tempo.monitoring.svc.cluster.local:4317"
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: HOMELAB_LOKI_ENDPOINT
+    value: "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: HOMELAB_SAMPLE_RATE
+    value: "0.1"
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: HOMELAB_ENV
+    value: "prod"
+- op: add
+  path: /spec/template/spec/containers/0/env/-
+  value:
+    name: OTEL_SERVICE_NAME
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.labels['homelab.observability/service']

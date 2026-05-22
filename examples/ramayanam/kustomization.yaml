@@ -1,0 +1,25 @@
+# Reference example: what ramayanam's kustomization.yaml will look like
+# after Phase 1 of the migration plan.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ramayanam
+
+resources:
+  - deployment.yaml
+  # - service.yaml
+  # - ingress.yaml
+  # - configmap.yaml
+  # - dashboard-cm.yaml   # rendered by scripts/render-dashboard.sh
+
+components:
+  # In real consumer (homelab repo), use the git URL pin:
+  #   - https://github.com/naren-m/homelab-observability//kustomize/component?ref=v0.1.0
+  # Inside this monorepo example we use a relative path:
+  - ../../kustomize/component
+
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/name: ramayanam
+      homelab.observability/service: ramayanam

@@ -1,0 +1,49 @@
+# Reference example: ramayanam deployment after Phase 1 cleanup.
+# Notice what's GONE compared to the current homelab repo version:
+#   - install-otlp-exporter initContainer (entire block deleted)
+#   - PYTHONPATH=/otelpkgs:/app env var
+#   - OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_TRACES_SAMPLER, OTEL_BSP_*,
+#     OTEL_METRICS_EXPORTER, OTEL_EXPORTER_OTLP_INSECURE,
+#     OTEL_EXPORTER_OTLP_TRACES_INSECURE, LOKI_ENABLED, METRICS_PORT
+#     — all set by the Kustomize component now.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ramayanam
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ramayanam
+  template:
+    metadata:
+      labels:
+        app: ramayanam
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values: [arm64]
+      containers:
+        - name: ramayanam
+          image: 192.168.68.138:5002/ramayanam:latest
+          ports:
+            - containerPort: 5000
+          # App-specific env only — homelab-observability component appends the rest.
+          env: []
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10

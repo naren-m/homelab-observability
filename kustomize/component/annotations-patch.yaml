@@ -1,0 +1,8 @@
+# JSON6902 patch: add Prometheus pod-SD annotations.
+# The cluster relabels __meta_kubernetes_namespace → kubernetes_namespace.
+- op: add
+  path: /spec/template/metadata/annotations
+  value:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: "/metrics"
+    prometheus.io/port: "5000"

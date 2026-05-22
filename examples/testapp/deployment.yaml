@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: testapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: testapp
+  template:
+    metadata:
+      labels:
+        app: testapp
+    spec:
+      containers:
+        - name: testapp
+          image: test:latest
+          ports:
+            - containerPort: 5000
+          # REQUIRED: declare at minimum an empty env: [] so the
+          # homelab-observability Kustomize component can append HOMELAB_* vars.
+          env: []
