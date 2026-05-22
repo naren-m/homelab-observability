@@ -20,7 +20,27 @@ spec:
           env: []          # required, can be empty
 ```
 
-### 2. Reference the component in your kustomization.yaml
+### 2. Each opted-in Deployment must carry `homelab.observability/enabled: "true"`
+
+As of v0.1.1 the component is **opt-in per workload** via a label selector.
+Set the label only on the Deployment(s) you want patched. Apps with both
+backend and frontend Deployments would typically opt in only the backend.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp-backend
+  labels:
+    homelab.observability/enabled: "true"   # opt this Deployment in
+spec:
+  template:
+    metadata:
+      labels:
+        homelab.observability/enabled: "true"   # also on pod template
+```
+
+### 3. Reference the component in your kustomization.yaml
 
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -31,7 +51,7 @@ resources:
   - service.yaml
 
 components:
-  - https://github.com/naren-m/homelab-observability//kustomize/component?ref=v0.1.0
+  - https://github.com/naren-m/homelab-observability//kustomize/component?ref=v0.1.1
 
 labels:
   - includeSelectors: false
@@ -40,7 +60,7 @@ labels:
       homelab.observability/service: myapp   # → OTEL_SERVICE_NAME (downward API)
 ```
 
-### 3. Multi-container caveat
+### 4. Multi-container caveat
 
 The component patches `containers[0]` only. Apps with sidecars must add an
 override patch in their own kustomization to inject env vars into other

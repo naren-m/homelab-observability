@@ -1,19 +1,27 @@
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 
-# JSON6902 patches injected into every Deployment + StatefulSet.
+# JSON6902 patches applied ONLY to Deployments/StatefulSets that opt in via
+# the label homelab.observability/enabled=true. This prevents the component
+# from patching unrelated workloads (e.g. a frontend pod that shouldn't get
+# OTel env vars) when the consuming app has multiple Deployments.
+#
 # Single-container assumption for env injection (container[0]); apps with
 # sidecars add their own override patches.
 patches:
   - path: env-patch.yaml
     target:
       kind: Deployment
+      labelSelector: homelab.observability/enabled=true
   - path: env-patch.yaml
     target:
       kind: StatefulSet
+      labelSelector: homelab.observability/enabled=true
   - path: annotations-patch.yaml
     target:
       kind: Deployment
+      labelSelector: homelab.observability/enabled=true
   - path: annotations-patch.yaml
     target:
       kind: StatefulSet
+      labelSelector: homelab.observability/enabled=true
