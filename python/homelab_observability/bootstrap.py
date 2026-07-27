@@ -121,15 +121,25 @@ def _build_resource(config: Config, extra: Dict[str, str]) -> Resource:
 def _setup_tracing(config: Config, resource: Resource) -> TracerProvider:
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 
+    from .nonblocking_exporter import NonBlockingSpanExporter
+
     provider = TracerProvider(
         resource=resource,
         sampler=TraceIdRatioBased(config.sample_rate),
     )
-    # SimpleSpanProcessor (not Batch) — survives gunicorn pre-fork.
-    # See: docs/superpowers/specs/2026-05-21-homelab-observability-monorepo-design.md
-    provider.add_span_processor(
-        SimpleSpanProcessor(OTLPSpanExporter(endpoint=config.otlp_endpoint, insecure=True))
+    # SimpleSpanProcessor (not Batch) — survives gunicorn pre-fork; Batch's
+    # background flush thread does not, silently dropping spans (guarded by
+    # tests/integration/test_setup_survives_fork.py). But SimpleSpanProcessor
+    # exports synchronously on span end, so the OTLP exporter must be wrapped
+    # NON-BLOCKING (issue #1: a stalled collector was blocking request threads
+    # ~10s and taking ramayanam.naren.me down). NonBlockingSpanExporter hands
+    # export to a per-process daemon sender (re-created after fork) so the
+    # request thread never waits on the network; otlp_timeout bounds the
+    # background call. See: docs/superpowers/specs/2026-07-26-nonblocking-span-export-design.md
+    exporter = OTLPSpanExporter(
+        endpoint=config.otlp_endpoint, insecure=True, timeout=config.otlp_timeout
     )
+    provider.add_span_processor(SimpleSpanProcessor(NonBlockingSpanExporter(exporter)))
     trace.set_tracer_provider(provider)
     return provider
 

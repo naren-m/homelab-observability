@@ -7,7 +7,7 @@ from homelab_observability.config import Config, from_env
 
 def test_defaults(monkeypatch):
     for var in ("HOMELAB_ENV", "HOMELAB_OTLP_ENDPOINT", "HOMELAB_LOKI_ENDPOINT",
-                "HOMELAB_METRICS_PORT", "HOMELAB_SAMPLE_RATE",
+                "HOMELAB_METRICS_PORT", "HOMELAB_SAMPLE_RATE", "HOMELAB_OTLP_TIMEOUT",
                 "OTEL_SERVICE_NAME", "OTEL_SERVICE_VERSION"):
         monkeypatch.delenv(var, raising=False)
     cfg = from_env(service_name="myapp")
@@ -17,6 +17,13 @@ def test_defaults(monkeypatch):
     assert cfg.metrics_port == 5000
     assert cfg.loki_endpoint is None
     assert "tempo.monitoring.svc.cluster.local:4317" in cfg.otlp_endpoint
+    assert cfg.otlp_timeout == 3.0
+
+
+def test_otlp_timeout_from_env(monkeypatch):
+    monkeypatch.setenv("HOMELAB_OTLP_TIMEOUT", "1.5")
+    cfg = from_env(service_name="myapp")
+    assert cfg.otlp_timeout == 1.5
 
 
 def test_otel_service_name_wins(monkeypatch):
